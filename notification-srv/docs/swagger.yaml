@@ -1,0 +1,141 @@
+basePath: /api/v1
+definitions:
+  internal_notification.Event:
+    properties:
+      actor_role:
+        type: string
+      correlation_id:
+        type: string
+      event_type:
+        type: string
+      message:
+        type: string
+      queue_code:
+        type: string
+      tenant_id:
+        type: string
+      timestamp:
+        type: string
+      visit_id:
+        type: string
+    type: object
+  internal_notification.PublishRequest:
+    properties:
+      event_type:
+        type: string
+      message:
+        type: string
+      queue_code:
+        type: string
+      visit_id:
+        type: string
+    required:
+    - event_type
+    - message
+    type: object
+  internal_notification.PublishResult:
+    properties:
+      delivered_subscribers:
+        type: integer
+      event:
+        $ref: '#/definitions/internal_notification.Event'
+    type: object
+  notification-srv_pkg_response.APIResponse:
+    properties:
+      data: {}
+      errors: {}
+      message:
+        type: string
+      meta: {}
+      success:
+        type: boolean
+    type: object
+info:
+  contact: {}
+  description: Real-time Notification Service menggunakan Server-Sent Events (SSE)
+    dan gRPC per Tenant.
+  title: Puskesmas Notification Service API
+  version: "1.0"
+paths:
+  /notifications/publish:
+    post:
+      consumes:
+      - application/json
+      description: Mengirim event notifikasi ke seluruh subscriber SSE pada tenant
+        yang sama
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - description: Payload notifikasi
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_notification.PublishRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/notification-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_notification.PublishResult'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/notification-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/notification-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/notification-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Publish notifikasi manual ke stream SSE tenant (ADMIN)
+      tags:
+      - Notifications
+  /notifications/stream:
+    get:
+      description: Membuka koneksi Server-Sent Events (text/event-stream) yang terisolasi
+        per tenant_id sesuai JWT
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: Event stream (SSE)
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/notification-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/notification-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Stream notifikasi real-time (SSE)
+      tags:
+      - Notifications
+securityDefinitions:
+  BearerAuth:
+    description: 'Masukkan token dengan format: Bearer <access_token>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

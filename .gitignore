@@ -1,0 +1,37 @@
+# Environment & Secrets (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+
+# Compiled Binaries & Build Artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+dist/
+.tmp-*
+tmp/
+auth-srv/cmd/api/auth_srv
+
+# Test & Coverage
+coverage.out
+coverage.html
+
+# Database Backups (tracked for dummy/seed backup; large dumps excluded if needed)
+backups/*.dump
+backups/*.tar.gz
+*.db
+*.sqlite
+
+# Logs
+*.log
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo

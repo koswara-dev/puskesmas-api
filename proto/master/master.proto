@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package masterpb;
+
+option go_package = "pb/masterpb";
+
+service MasterService {
+  rpc ValidateVisitRefs(ValidateVisitRefsRequest) returns (ValidateVisitRefsResponse);
+}
+
+message ValidateVisitRefsRequest {
+  string patient_id = 1;
+  string clinic_id = 2;
+  string doctor_id = 3;
+}
+
+message ValidateVisitRefsResponse {
+  bool valid = 1;
+}

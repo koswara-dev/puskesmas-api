@@ -1,0 +1,250 @@
+basePath: /api/v1
+definitions:
+  auth-srv_pkg_response.APIResponse:
+    properties:
+      data: {}
+      errors: {}
+      message:
+        type: string
+      meta: {}
+      success:
+        type: boolean
+    type: object
+  internal_audit.AuditLog:
+    properties:
+      action:
+        type: string
+      actor_id:
+        type: string
+      actor_role:
+        type: string
+      correlation_id:
+        type: string
+      created_at:
+        type: string
+      entity_id:
+        type: string
+      entity_type:
+        type: string
+      id:
+        type: string
+      ip_address:
+        type: string
+      metadata:
+        type: string
+      tenant_id:
+        type: string
+    type: object
+  internal_auth.LoginRequest:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  internal_auth.LoginResponse:
+    properties:
+      access_token:
+        type: string
+      expires_in:
+        type: integer
+      role:
+        type: string
+      tenant_id:
+        type: string
+      token_type:
+        type: string
+      user_id:
+        type: string
+    type: object
+  internal_auth.PhotoResponse:
+    properties:
+      photo_key:
+        type: string
+      photo_url:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Autentikasi JWT, Upload Foto User (MinIO), dan Audit Trail Multi-Tenant.
+  title: Puskesmas Auth Service API
+  version: "1.0"
+paths:
+  /audit-logs:
+    get:
+      description: Mengambil daftar log audit append-only terpaginasi pada tenant
+        terkait
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - default: 1
+        description: Nomor halaman (>= 1)
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Jumlah data per halaman (1..100)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_audit.AuditLog'
+                  type: array
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Daftar audit trail (ADMIN)
+      tags:
+      - Audit
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Autentikasi username & password dan menghasilkan JWT dengan klaim
+        tenant_id dan role
+      parameters:
+      - description: Kredensial login
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_auth.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_auth.LoginResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+      summary: Login pengguna Puskesmas
+      tags:
+      - Auth
+  /auth/me/photo:
+    get:
+      description: Mengembalikan photo_key dan presigned URL MinIO (berlaku 15 menit)
+        milik user yang sedang login
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_auth.PhotoResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Ambil URL foto profil user
+      tags:
+      - Auth
+    post:
+      consumes:
+      - multipart/form-data
+      description: Mengunggah foto profil (JPEG/PNG/WEBP, maks 2 MB) milik user yang
+        sedang login
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - description: File foto (JPEG/PNG/WEBP, maks 2 MB)
+        in: formData
+        name: photo
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_auth.PhotoResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/auth-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Upload foto profil user ke MinIO
+      tags:
+      - Auth
+securityDefinitions:
+  BearerAuth:
+    description: 'Masukkan token dengan format: Bearer <access_token>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

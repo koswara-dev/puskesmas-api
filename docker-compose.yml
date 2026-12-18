@@ -1,0 +1,185 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: puskesmas-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-user_kemenkes}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-p4ssw0rd}
+      POSTGRES_DB: ${DB_NAME:-puskesmas}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./migrations/001_init_master.sql:/docker-entrypoint-initdb.d/001_init_master.sql:ro
+      - ./migrations/002_seed_master.sql:/docker-entrypoint-initdb.d/002_seed_master.sql:ro
+      - ./migrations/003_init_visit_medical.sql:/docker-entrypoint-initdb.d/003_init_visit_medical.sql:ro
+      - ./migrations/004_init_audit_logs.sql:/docker-entrypoint-initdb.d/004_init_audit_logs.sql:ro
+      - ./migrations/005_add_user_photo.sql:/docker-entrypoint-initdb.d/005_add_user_photo.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DB_USER:-user_kemenkes} -d ${DB_NAME:-puskesmas}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    container_name: puskesmas-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin123}
+    ports:
+      - "9020:9000"
+      - "9011:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  auth-srv:
+    build:
+      context: ./auth-srv
+      dockerfile: Dockerfile
+    container_name: puskesmas-auth-srv
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      AUTH_PORT: 8083
+      AUTH_GRPC_PORT: 9083
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-user_kemenkes}
+      DB_PASSWORD: ${DB_PASSWORD:-p4ssw0rd}
+      DB_NAME: ${DB_NAME:-puskesmas}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      JWT_SECRET: ${JWT_SECRET:-puskesmas-dev-jwt-secret-key-min-32-chars}
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-puskesmas-internal-secret}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin123}
+      MINIO_BUCKET: ${MINIO_BUCKET:-puskesmas-users}
+      MINIO_USE_SSL: "false"
+    ports:
+      - "8083:8083"
+      - "9083:9083"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://localhost:8083/api/v1/health",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+
+  master-srv:
+    build:
+      context: ./master-srv
+      dockerfile: Dockerfile
+    container_name: puskesmas-master-srv
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-srv:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      MASTER_PORT: 8081
+      MASTER_GRPC_PORT: 9081
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-user_kemenkes}
+      DB_PASSWORD: ${DB_PASSWORD:-p4ssw0rd}
+      DB_NAME: ${DB_NAME:-puskesmas}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      AUTH_GRPC_ADDR: auth-srv:9083
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-puskesmas-internal-secret}
+    ports:
+      - "8081:8081"
+      - "9081:9081"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://localhost:8081/api/v1/health",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+
+  medical-srv:
+    build:
+      context: ./medical-srv
+      dockerfile: Dockerfile
+    container_name: puskesmas-medical-srv
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-srv:
+        condition: service_healthy
+      master-srv:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      MEDICAL_PORT: 8082
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-user_kemenkes}
+      DB_PASSWORD: ${DB_PASSWORD:-p4ssw0rd}
+      DB_NAME: ${DB_NAME:-puskesmas}
+      DB_SSLMODE: ${DB_SSLMODE:-disable}
+      AUTH_GRPC_ADDR: auth-srv:9083
+      MASTER_GRPC_ADDR: master-srv:9081
+      NOTIFICATION_GRPC_ADDR: notification-srv:9084
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-puskesmas-internal-secret}
+    ports:
+      - "8082:8082"
+
+  notification-srv:
+    build:
+      context: ./notification-srv
+      dockerfile: Dockerfile
+    container_name: puskesmas-notification-srv
+    depends_on:
+      auth-srv:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      NOTIFICATION_PORT: 8084
+      NOTIFICATION_GRPC_PORT: 9084
+      AUTH_GRPC_ADDR: auth-srv:9083
+      INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-puskesmas-internal-secret}
+    ports:
+      - "8084:8084"
+      - "9084:9084"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8084/api/v1/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+
+volumes:
+  pgdata:
+  miniodata:

@@ -1,0 +1,109 @@
+name: Native CI/CD Deployment (No Docker)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-artifact:
+    name: Test, SAST & Build Linux Binaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: master-srv/go.mod
+          cache: true
+          cache-dependency-path: '**/go.sum'
+
+      - name: Run Unit Tests & SAST (gosec)
+        run: |
+          set -e
+          for svc in auth-srv master-srv medical-srv notification-srv; do
+            echo "=== Testing & Scanning ${svc} ==="
+            (cd "${svc}" && go test -race -v ./... && go run github.com/securego/gosec/v2/cmd/gosec@latest -quiet ./...)
+          done
+
+      - name: Compile Static Linux x64 Binaries
+        run: |
+          set -e
+          mkdir -p dist
+          for svc in auth-srv master-srv medical-srv notification-srv; do
+            echo "=== Building ${svc} ==="
+            (cd "${svc}" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o "../dist/${svc}" ./cmd/api)
+          done
+
+      - name: Archive Production Release
+        run: tar -czf puskesmas-native-release.tar.gz -C dist auth-srv master-srv medical-srv notification-srv
+
+      - name: Upload Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: puskesmas-native-release
+          path: puskesmas-native-release.tar.gz
+          retention-days: 7
+
+  deploy-baremetal:
+    name: Zero-Downtime Bare-Metal Deploy (Systemd)
+    needs: build-artifact
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ENABLE_NATIVE_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Release Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: puskesmas-native-release
+
+      - name: Upload Archive via SCP
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          source: puskesmas-native-release.tar.gz
+          target: /tmp/
+
+      - name: Atomic Symlink Switch, Restart & Healthcheck
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          script: |
+            set -e
+            APP_ROOT="/opt/puskesmas"
+            TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+            RELEASE_DIR="${APP_ROOT}/releases/${TIMESTAMP}"
+            PREV_RELEASE=$(readlink -f "${APP_ROOT}/current" || true)
+
+            mkdir -p "${RELEASE_DIR}"
+            tar -xzf /tmp/puskesmas-native-release.tar.gz -C "${RELEASE_DIR}"
+            rm -f /tmp/puskesmas-native-release.tar.gz
+            chmod +x "${RELEASE_DIR}"/{auth-srv,master-srv,medical-srv,notification-srv}
+
+            ln -sf "${APP_ROOT}/shared/.env" "${RELEASE_DIR}/.env"
+            ln -sfn "${RELEASE_DIR}" "${APP_ROOT}/current"
+
+            sudo systemctl restart puskesmas@auth-srv puskesmas@master-srv puskesmas@medical-srv puskesmas@notification-srv
+            sleep 3
+
+            for port in 8083 8081 8082 8084; do
+              if ! curl -fsS "http://127.0.0.1:${port}/api/v1/health" >/dev/null; then
+                echo "Healthcheck failed on port ${port}! Rolling back..."
+                if [ -n "${PREV_RELEASE}" ] && [ -d "${PREV_RELEASE}" ]; then
+                  ln -sfn "${PREV_RELEASE}" "${APP_ROOT}/current"
+                  sudo systemctl restart puskesmas@auth-srv puskesmas@master-srv puskesmas@medical-srv puskesmas@notification-srv
+                fi
+                exit 1
+              fi
+            done
+
+            # Keep only 5 latest releases
+            ls -1dt "${APP_ROOT}"/releases/* | tail -n +6 | xargs -r rm -rf

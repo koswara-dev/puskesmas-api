@@ -1,0 +1,25 @@
+[Unit]
+Description=Puskesmas Microservice (%i)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=puskesmas
+Group=puskesmas
+WorkingDirectory=/opt/puskesmas/current
+ExecStart=/opt/puskesmas/current/%i
+Restart=always
+RestartSec=5
+
+# Resource & Security Hardening
+LimitNOFILE=65535
+ProtectSystem=full
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+
+EnvironmentFile=/opt/puskesmas/shared/.env
+
+[Install]
+WantedBy=multi-user.target

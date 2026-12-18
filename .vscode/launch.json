@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug puskesmas-api",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/api",
+      "env": {
+        "APP_ENV": "development",
+        "PORT": "8080",
+        "DB_HOST": "localhost",
+        "DB_PORT": "5434",
+        "DB_USER": "user_kemenkes",
+        "DB_PASSWORD": "p4ssw0rd",
+        "DB_NAME": "puskesmas",
+        "DB_SSLMODE": "disable"
+      }
+    }
+  ]
+}

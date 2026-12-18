@@ -1,0 +1,658 @@
+basePath: /api/v1
+definitions:
+  internal_medical.CreateDiagnosisRequest:
+    properties:
+      action_plan:
+        maxLength: 1000
+        type: string
+      anamnesis:
+        maxLength: 2000
+        minLength: 3
+        type: string
+      diagnosis_notes:
+        maxLength: 2000
+        minLength: 3
+        type: string
+      doctor_id:
+        type: string
+      icd10_code:
+        maxLength: 15
+        minLength: 2
+        type: string
+    required:
+    - anamnesis
+    - diagnosis_notes
+    - doctor_id
+    - icd10_code
+    type: object
+  internal_medical.CreatePrescriptionRequest:
+    properties:
+      doctor_id:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/internal_medical.PrescriptionItemRequest'
+        minItems: 1
+        type: array
+      notes:
+        maxLength: 500
+        type: string
+    required:
+    - doctor_id
+    - items
+    type: object
+  internal_medical.CreateVisitRequest:
+    properties:
+      clinic_id:
+        type: string
+      doctor_id:
+        type: string
+      patient_id:
+        type: string
+      visit_date:
+        type: string
+    required:
+    - clinic_id
+    - doctor_id
+    - patient_id
+    - visit_date
+    type: object
+  internal_medical.DiagnosisResponse:
+    properties:
+      action_plan:
+        type: string
+      anamnesis:
+        type: string
+      created_at:
+        type: string
+      diagnosis_notes:
+        type: string
+      doctor_id:
+        type: string
+      icd10_code:
+        type: string
+      id:
+        type: string
+    type: object
+  internal_medical.PrescriptionItemRequest:
+    properties:
+      dosage:
+        maxLength: 50
+        minLength: 1
+        type: string
+      frequency:
+        maxLength: 50
+        minLength: 1
+        type: string
+      instructions:
+        maxLength: 300
+        type: string
+      medicine_name:
+        maxLength: 150
+        minLength: 2
+        type: string
+      quantity:
+        type: integer
+    required:
+    - dosage
+    - frequency
+    - medicine_name
+    - quantity
+    type: object
+  internal_medical.PrescriptionItemResponse:
+    properties:
+      dosage:
+        type: string
+      frequency:
+        type: string
+      id:
+        type: string
+      instructions:
+        type: string
+      medicine_name:
+        type: string
+      quantity:
+        type: integer
+    type: object
+  internal_medical.PrescriptionResponse:
+    properties:
+      created_at:
+        type: string
+      doctor_id:
+        type: string
+      id:
+        type: string
+      items:
+        items:
+          $ref: '#/definitions/internal_medical.PrescriptionItemResponse'
+        type: array
+      notes:
+        type: string
+      status:
+        type: string
+    type: object
+  internal_medical.QueueResponse:
+    properties:
+      id:
+        type: string
+      queue_code:
+        type: string
+      queue_number:
+        type: integer
+      status:
+        type: string
+    type: object
+  internal_medical.RecordVitalSignRequest:
+    properties:
+      chief_complaint:
+        maxLength: 500
+        minLength: 3
+        type: string
+      diastolic_bp:
+        type: integer
+      height_cm:
+        type: number
+      systolic_bp:
+        type: integer
+      temperature_c:
+        type: number
+      weight_kg:
+        type: number
+    required:
+    - chief_complaint
+    - diastolic_bp
+    - height_cm
+    - systolic_bp
+    - temperature_c
+    - weight_kg
+    type: object
+  internal_medical.VisitDetailResponse:
+    properties:
+      clinic_id:
+        type: string
+      created_at:
+        type: string
+      diagnosis:
+        $ref: '#/definitions/internal_medical.DiagnosisResponse'
+      doctor_id:
+        type: string
+      id:
+        type: string
+      patient_id:
+        type: string
+      prescription:
+        $ref: '#/definitions/internal_medical.PrescriptionResponse'
+      queue:
+        $ref: '#/definitions/internal_medical.QueueResponse'
+      status:
+        type: string
+      tenant_id:
+        type: string
+      visit_date:
+        type: string
+      vital_sign:
+        $ref: '#/definitions/internal_medical.VitalSignResponse'
+    type: object
+  internal_medical.VitalSignResponse:
+    properties:
+      chief_complaint:
+        type: string
+      diastolic_bp:
+        type: integer
+      height_cm:
+        type: number
+      id:
+        type: string
+      recorded_at:
+        type: string
+      systolic_bp:
+        type: integer
+      temperature_c:
+        type: number
+      weight_kg:
+        type: number
+    type: object
+  medical-srv_pkg_response.APIResponse:
+    properties:
+      data: {}
+      errors: {}
+      message:
+        type: string
+      meta: {}
+      success:
+        type: boolean
+    type: object
+info:
+  contact: {}
+  description: Alur Pelayanan Klinis (Kunjungan, Antrean, TTV, Diagnosis, Resep, Dispense)
+    dengan RBAC dan gRPC.
+  title: Puskesmas Medical Service API
+  version: "1.0"
+paths:
+  /visits:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - description: Data kunjungan
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_medical.CreateVisitRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_medical.VisitDetailResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Pendaftaran kunjungan & nomor antrean aman (FOR UPDATE)
+      tags:
+      - Visits
+  /visits/{id}:
+    get:
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - description: Visit UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_medical.VisitDetailResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Detail & riwayat lengkap kunjungan
+      tags:
+      - Visits
+  /visits/{id}/diagnoses:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - description: Visit UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Data diagnosis
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_medical.CreateDiagnosisRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_medical.DiagnosisResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Pencatatan diagnosis dokter (DOCTOR)
+      tags:
+      - Clinical
+  /visits/{id}/prescriptions:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - description: Visit UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Data resep
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_medical.CreatePrescriptionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_medical.PrescriptionResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Pembuatan resep obat (DOCTOR)
+      tags:
+      - Clinical
+  /visits/{id}/prescriptions/dispense:
+    post:
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - description: Visit UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_medical.PrescriptionResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Penyerahan obat / dispense resep (PHARMACIST)
+      tags:
+      - Clinical
+  /visits/{id}/report/pdf:
+    get:
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - description: Visit UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/pdf
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Unduh resume medis kunjungan (PDF)
+      tags:
+      - Reports
+  /visits/{id}/vital-signs:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - description: Visit UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Data TTV
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_medical.RecordVitalSignRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_medical.VitalSignResponse'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Pencatatan pemeriksaan awal / TTV (NURSE)
+      tags:
+      - Clinical
+  /visits/report/pdf:
+    get:
+      parameters:
+      - description: Tenant UUID
+        in: header
+        name: X-Tenant-ID
+        type: string
+      - description: Tanggal mulai (YYYY-MM-DD)
+        in: query
+        name: date_from
+        type: string
+      - description: Tanggal akhir (YYYY-MM-DD)
+        in: query
+        name: date_to
+        type: string
+      - description: Filter Clinic UUID
+        in: query
+        name: clinic_id
+        type: string
+      - description: Filter status (REGISTERED/TTV_DONE/EXAMINED/COMPLETED)
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/pdf
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/medical-srv_pkg_response.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Unduh laporan rekap kunjungan (PDF)
+      tags:
+      - Reports
+securityDefinitions:
+  BearerAuth:
+    description: 'Masukkan token dengan format: Bearer <access_token>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

@@ -1,0 +1,8 @@
+.git
+.gitignore
+.vscode
+.env
+*.exe
+*.log
+*.out
+tmp/
