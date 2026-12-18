@@ -2,9 +2,9 @@
 
 Backend REST API terpadu untuk layanan rawat jalan Puskesmas berbasis **Golang**, **Gin**, **GORM (PostgreSQL)**, **gRPC + Protocol Buffers**, **Server-Sent Events (SSE)**, **Swagger UI**, dan **Zap Structured Logging**, dirancang dengan arsitektur **Multi-Tenant (`X-Tenant-ID`)**, **RBAC 5 Role**, dan **4 Microservices** independen:
 
-1. **`auth-srv`** *(HTTP `8083`, gRPC `9083`)* — Autentikasi JWT (`bcrypt`, `tenant_id` claim), upload/download foto profil user ke **MinIO**, validasi token lintas service via gRPC (`AuthService`), serta *append-only* `audit_logs`.
-2. **`master-srv`** *(HTTP `8081`, gRPC `9081`)* — Mengelola Master Data (`patients`, `clinics`, `doctors`), **Bulk Import 100rb Pasien CSV** (streaming + bounded worker pool + batch UPSERT + notifikasi SSE), RBAC, serta gRPC `MasterService.ValidateVisitRefs`.
-3. **`medical-srv`** *(HTTP `8082`)* — Mengelola alur pelayanan klinis (`visits`, `queues`, `vital_signs`, `diagnoses`, `prescriptions`, `prescription_items`), **Laporan Rekap & Resume Medis PDF** (`fpdf`), transaksi atomik + `FOR UPDATE`, *state machine*, komunikasi gRPC ke `auth-srv` & `master-srv`, serta publish event real-time ke `notification-srv`.
+1. **`auth-srv`** *(HTTP `8081`, gRPC `9081`)* — Autentikasi JWT (`bcrypt`, `tenant_id` claim), upload/download foto profil user ke **MinIO**, validasi token lintas service via gRPC (`AuthService`), serta *append-only* `audit_logs`.
+2. **`master-srv`** *(HTTP `8082`, gRPC `9082`)* — Mengelola Master Data (`patients`, `clinics`, `doctors`), **Bulk Import 100rb Pasien CSV** (streaming + bounded worker pool + batch UPSERT + notifikasi SSE), RBAC, serta gRPC `MasterService.ValidateVisitRefs`.
+3. **`medical-srv`** *(HTTP `8083`)* — Mengelola alur pelayanan klinis (`visits`, `queues`, `vital_signs`, `diagnoses`, `prescriptions`, `prescription_items`), **Laporan Rekap & Resume Medis PDF** (`fpdf`), transaksi atomik + `FOR UPDATE`, *state machine*, komunikasi gRPC ke `auth-srv` & `master-srv`, serta publish event real-time ke `notification-srv`.
 4. **`notification-srv`** *(HTTP `8084`, gRPC `9084`)* — Mengelola notifikasi real-time lintas modul klinis berbasis **SSE (`text/event-stream`)** terisolasi per tenant (`tenant_id`) serta gRPC `NotificationService.PublishEvent`.
 
 ---
@@ -13,15 +13,15 @@ Backend REST API terpadu untuk layanan rawat jalan Puskesmas berbasis **Golang**
 
 ```text
 Client (REST/JSON + Authorization: Bearer <JWT> + X-Tenant-ID)
-  ├──▶ auth-srv         (:8083 HTTP) ── POST /api/v1/auth/login, GET /api/v1/audit-logs
-  ├──▶ master-srv       (:8081 HTTP) ── gRPC AuthService.ValidateToken (:9083)
-  │                                  ── gRPC AuthService.RecordAuditLog (:9083)
-  ├──▶ medical-srv      (:8082 HTTP) ── gRPC AuthService.ValidateToken (:9083)
-  │                                  ── gRPC MasterService.ValidateVisitRefs (:9081)
-  │                                  ── gRPC AuthService.RecordAuditLog (:9083)
+  ├──▶ auth-srv         (:8081 HTTP) ── POST /api/v1/auth/login, GET /api/v1/audit-logs
+  ├──▶ master-srv       (:8082 HTTP) ── gRPC AuthService.ValidateToken (:9081)
+  │                                  ── gRPC AuthService.RecordAuditLog (:9081)
+  ├──▶ medical-srv      (:8083 HTTP) ── gRPC AuthService.ValidateToken (:9081)
+  │                                  ── gRPC MasterService.ValidateVisitRefs (:9082)
+  │                                  ── gRPC AuthService.RecordAuditLog (:9081)
   │                                  ── gRPC NotificationService.PublishEvent (:9084)
   └──▶ notification-srv (:8084 HTTP) ── GET /api/v1/notifications/stream (SSE)
-                                     ── gRPC AuthService.ValidateToken (:9083)
+                                     ── gRPC AuthService.ValidateToken (:9081)
 ```
 
 ---
@@ -43,21 +43,21 @@ puskesmas-api/
 │   ├── 002_seed_master.sql      # Sample seed data multi-tenant & 5 role user (Password123!)
 │   ├── 003_init_visit_medical.sql # DDL tabel visits, queues, vital_signs, diagnoses, prescriptions
 │   └── 004_init_audit_logs.sql  # DDL tabel audit_logs (append-only)
-├── auth-srv/                    # Go module independen: auth-srv (HTTP 8083 / gRPC 9083)
+├── auth-srv/                    # Go module independen: auth-srv (HTTP 8081 / gRPC 9081)
 │   ├── Dockerfile
 │   ├── go.mod
 │   ├── cmd/api/main.go
 │   ├── pb/authpb/
 │   ├── internal/                # auth, audit, route
 │   └── pkg/                     # database, middleware (JWTAuth, RequireRoles, ZapLogger), response, validator
-├── master-srv/                  # Go module independen: master-srv (HTTP 8081 / gRPC 9081)
+├── master-srv/                  # Go module independen: master-srv (HTTP 8082 / gRPC 9082)
 │   ├── Dockerfile
 │   ├── go.mod
 │   ├── cmd/api/main.go
 │   ├── pb/{authpb,masterpb}/
 │   ├── internal/                # master (HTTP + gRPC server + AuditClient), route
 │   └── pkg/                     # database, middleware (AuthGRPCMiddleware, RequireRoles, ZapLogger), response, validator
-├── medical-srv/                 # Go module independen: medical-srv (HTTP 8082)
+├── medical-srv/                 # Go module independen: medical-srv (HTTP 8083)
 │   ├── Dockerfile
 │   ├── go.mod
 │   ├── cmd/api/main.go
@@ -86,9 +86,9 @@ docker compose up -d --build
 
 Stack Docker menjalankan:
 - `puskesmas-postgres` (`postgres:18-alpine`, port `5432`, otomatis menjalankan `001` s.d. `004` SQL migrations)
-- `puskesmas-auth-srv` (HTTP `8083`, gRPC `9083`)
-- `puskesmas-master-srv` (HTTP `8081`, gRPC `9081`)
-- `puskesmas-medical-srv` (HTTP `8082`)
+- `puskesmas-auth-srv` (HTTP `8081`, gRPC `9081`)
+- `puskesmas-master-srv` (HTTP `8082`, gRPC `9082`)
+- `puskesmas-medical-srv` (HTTP `8083`)
 - `puskesmas-notification-srv` (HTTP `8084`, gRPC `9084`)
 
 Untuk menghentikan seluruh container:
@@ -101,13 +101,13 @@ docker compose down
 Pastikan PostgreSQL aktif pada `DB_PORT=5434` sesuai `.env`:
 
 ```powershell
-# Terminal 1 — auth-srv (HTTP 8083, gRPC 9083)
+# Terminal 1 — auth-srv (HTTP 8081, gRPC 9081)
 Push-Location auth-srv; go run ./cmd/api; Pop-Location
 
-# Terminal 2 — master-srv (HTTP 8081, gRPC 9081)
+# Terminal 2 — master-srv (HTTP 8082, gRPC 9082)
 Push-Location master-srv; go run ./cmd/api; Pop-Location
 
-# Terminal 3 — medical-srv (HTTP 8082)
+# Terminal 3 — medical-srv (HTTP 8083)
 Push-Location medical-srv; go run ./cmd/api; Pop-Location
 
 # Terminal 4 — notification-srv (HTTP 8084, gRPC 9084)
@@ -123,9 +123,9 @@ Push-Location notification-srv; go build -trimpath -ldflags="-s -w" -o ..\notifi
 ```
 
 Swagger UI masing-masing service:
-- `auth-srv`: `http://localhost:8083/swagger/index.html`
-- `master-srv`: `http://localhost:8081/swagger/index.html`
-- `medical-srv`: `http://localhost:8082/swagger/index.html`
+- `auth-srv`: `http://localhost:8081/swagger/index.html`
+- `master-srv`: `http://localhost:8082/swagger/index.html`
+- `medical-srv`: `http://localhost:8083/swagger/index.html`
 - `notification-srv`: `http://localhost:8084/swagger/index.html`
 
 ---

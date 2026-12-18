@@ -21,12 +21,12 @@ USER appuser
 COPY --chown=appuser:appgroup --from=builder /app/auth-srv ./auth-srv
 
 ENV APP_ENV=production
-ENV PORT=8083
-ENV GRPC_PORT=9083
+ENV PORT=8081
+ENV GRPC_PORT=9081
 ENV TZ=Asia/Jakarta
-EXPOSE 8083 9083
+EXPOSE 8081 9081
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:8083/api/v1/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://localhost:8081/api/v1/health || exit 1
 
 CMD ["./auth-srv"]

@@ -55,8 +55,8 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-production}
-      AUTH_PORT: 8083
-      AUTH_GRPC_PORT: 9083
+      AUTH_PORT: 8081
+      AUTH_GRPC_PORT: 9081
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${DB_USER:-user_kemenkes}
@@ -71,8 +71,8 @@ services:
       MINIO_BUCKET: ${MINIO_BUCKET:-puskesmas-users}
       MINIO_USE_SSL: "false"
     ports:
-      - "8083:8083"
-      - "9083:9083"
+      - "8081:8081"
+      - "9081:9081"
     healthcheck:
       test:
         [
@@ -81,7 +81,7 @@ services:
           "--no-verbose",
           "--tries=1",
           "--spider",
-          "http://localhost:8083/api/v1/health",
+          "http://localhost:8081/api/v1/health",
         ]
       interval: 5s
       timeout: 3s
@@ -100,19 +100,19 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-production}
-      MASTER_PORT: 8081
-      MASTER_GRPC_PORT: 9081
+      MASTER_PORT: 8082
+      MASTER_GRPC_PORT: 9082
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${DB_USER:-user_kemenkes}
       DB_PASSWORD: ${DB_PASSWORD:-p4ssw0rd}
       DB_NAME: ${DB_NAME:-puskesmas}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
-      AUTH_GRPC_ADDR: auth-srv:9083
+      AUTH_GRPC_ADDR: auth-srv:9081
       INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-puskesmas-internal-secret}
     ports:
-      - "8081:8081"
-      - "9081:9081"
+      - "8082:8082"
+      - "9082:9082"
     healthcheck:
       test:
         [
@@ -121,7 +121,7 @@ services:
           "--no-verbose",
           "--tries=1",
           "--spider",
-          "http://localhost:8081/api/v1/health",
+          "http://localhost:8082/api/v1/health",
         ]
       interval: 5s
       timeout: 3s
@@ -142,19 +142,19 @@ services:
         condition: service_healthy
     environment:
       APP_ENV: ${APP_ENV:-production}
-      MEDICAL_PORT: 8082
+      MEDICAL_PORT: 8083
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: ${DB_USER:-user_kemenkes}
       DB_PASSWORD: ${DB_PASSWORD:-p4ssw0rd}
       DB_NAME: ${DB_NAME:-puskesmas}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
-      AUTH_GRPC_ADDR: auth-srv:9083
-      MASTER_GRPC_ADDR: master-srv:9081
+      AUTH_GRPC_ADDR: auth-srv:9081
+      MASTER_GRPC_ADDR: master-srv:9082
       NOTIFICATION_GRPC_ADDR: notification-srv:9084
       INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-puskesmas-internal-secret}
     ports:
-      - "8082:8082"
+      - "8083:8083"
 
   notification-srv:
     build:
@@ -168,7 +168,7 @@ services:
       APP_ENV: ${APP_ENV:-production}
       NOTIFICATION_PORT: 8084
       NOTIFICATION_GRPC_PORT: 9084
-      AUTH_GRPC_ADDR: auth-srv:9083
+      AUTH_GRPC_ADDR: auth-srv:9081
       INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-puskesmas-internal-secret}
     ports:
       - "8084:8084"

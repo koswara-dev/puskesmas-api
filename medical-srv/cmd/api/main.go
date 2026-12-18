@@ -54,11 +54,11 @@ func main() {
 
 	authGRPCAddr := os.Getenv("AUTH_GRPC_ADDR")
 	if authGRPCAddr == "" {
-		authGRPCAddr = "localhost:9083"
+		authGRPCAddr = "localhost:9081"
 	}
 	masterGRPCAddr := os.Getenv("MASTER_GRPC_ADDR")
 	if masterGRPCAddr == "" {
-		masterGRPCAddr = "localhost:9081"
+		masterGRPCAddr = "localhost:9082"
 	}
 	notifGRPCAddr := os.Getenv("NOTIFICATION_GRPC_ADDR")
 	if notifGRPCAddr == "" {
@@ -108,7 +108,7 @@ func main() {
 		port = os.Getenv("PORT")
 	}
 	if port == "" {
-		port = "8082"
+		port = "8083"
 	}
 
 	log.Info("medical-srv HTTP listening", zap.String("port", port))

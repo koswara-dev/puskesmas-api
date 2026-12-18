@@ -35,7 +35,7 @@ func main() {
 
 	authGRPCAddr := os.Getenv("AUTH_GRPC_ADDR")
 	if authGRPCAddr == "" {
-		authGRPCAddr = "localhost:9083"
+		authGRPCAddr = "localhost:9081"
 	}
 	internalKey := os.Getenv("INTERNAL_SERVICE_KEY")
 	if internalKey == "" {

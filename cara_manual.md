@@ -35,19 +35,19 @@ Get-Content migrations/004_init_audit_logs.sql | docker exec -i <nama_container>
 
 Jalankan dari root `d:\JuaraCoding\bootcamp\golang-practice\puskesmas-api` (ketiganya otomatis membaca [.env](file:///d:/JuaraCoding/bootcamp/golang-practice/puskesmas-api/.env) dengan `DB_PORT=5434`):
 
-**Terminal 1 — `auth-srv` (HTTP `8083`, gRPC `9083`):**
+**Terminal 1 — `auth-srv` (HTTP `8081`, gRPC `9081`):**
 
 ```powershell
 cd auth-srv; go run ./cmd/api
 ```
 
-**Terminal 2 — `master-srv` (HTTP `8081`, gRPC `9081`):**
+**Terminal 2 — `master-srv` (HTTP `8082`, gRPC `9082`):**
 
 ```powershell
 cd master-srv; go run ./cmd/api
 ```
 
-**Terminal 3 — `medical-srv` (HTTP `8082`):**
+**Terminal 3 — `medical-srv` (HTTP `8083`):**
 
 ```powershell
 cd medical-srv; go run ./cmd/api

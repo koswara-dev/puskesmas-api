@@ -9,9 +9,9 @@
 
 $ErrorActionPreference = 'Stop'
 
-$AuthBase   = 'http://localhost:8083'
-$MasterBase = 'http://localhost:8081'
-$MedBase    = 'http://localhost:8082'
+$AuthBase   = 'http://localhost:8081'
+$MasterBase = 'http://localhost:8082'
+$MedBase    = 'http://localhost:8083'
 $NotifBase  = 'http://localhost:8084'
 
 $TenantBGR = '11111111-1111-1111-1111-111111111101'

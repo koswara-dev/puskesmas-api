@@ -1,6 +1,6 @@
 # Dokumentasi REST API & gRPC — `puskesmas-api` (4 Microservices)
 
-Dokumentasi lengkap seluruh endpoint untuk **`auth-srv`** (`8083`/`9083`), **`master-srv`** (`8081`/`9081`), **`medical-srv`** (`8082`), dan **`notification-srv`** (`8084`/`9084`).
+Dokumentasi lengkap seluruh endpoint untuk **`auth-srv`** (`8081`/`9081`), **`master-srv`** (`8082`/`9082`), **`medical-srv`** (`8083`), dan **`notification-srv`** (`8084`/`9084`).
 
 ---
 
@@ -8,12 +8,12 @@ Dokumentasi lengkap seluruh endpoint untuk **`auth-srv`** (`8083`/`9083`), **`ma
 
 | Service | HTTP Base URL | gRPC Address | Swagger UI | Tanggung Jawab |
 | :--- | :--- | :--- | :--- | :--- |
-| **`auth-srv`** | `http://localhost:8083` | `localhost:9083` | `http://localhost:8083/swagger/index.html` | Login JWT, gRPC `ValidateToken` & `RecordAuditLog`, `GET /audit-logs` |
-| **`master-srv`** | `http://localhost:8081` | `localhost:9081` | `http://localhost:8081/swagger/index.html` | Master Data (`patients`, `clinics`, `doctors`, foto pasien) & gRPC `ValidateVisitRefs` |
-| **`medical-srv`** | `http://localhost:8082` | — | `http://localhost:8082/swagger/index.html` | Alur klinis (`visits`, `queues`, `vital_signs`, `diagnoses`, `prescriptions`) & publish event ke `notification-srv` |
+| **`auth-srv`** | `http://localhost:8081` | `localhost:9081` | `http://localhost:8081/swagger/index.html` | Login JWT, gRPC `ValidateToken` & `RecordAuditLog`, `GET /audit-logs` |
+| **`master-srv`** | `http://localhost:8082` | `localhost:9082` | `http://localhost:8082/swagger/index.html` | Master Data (`patients`, `clinics`, `doctors`, foto pasien) & gRPC `ValidateVisitRefs` |
+| **`medical-srv`** | `http://localhost:8083` | — | `http://localhost:8083/swagger/index.html` | Alur klinis (`visits`, `queues`, `vital_signs`, `diagnoses`, `prescriptions`) & publish event ke `notification-srv` |
 | **`notification-srv`** | `http://localhost:8084` | `localhost:9084` | `http://localhost:8084/swagger/index.html` | Notifikasi real-time SSE (`text/event-stream`) per tenant & gRPC `PublishEvent` |
 
-### Sample Akun Login (`POST http://localhost:8083/api/v1/auth/login`)
+### Sample Akun Login (`POST http://localhost:8081/api/v1/auth/login`)
 Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Password123!`**:
 
 | Username | Role | Tenant |
@@ -60,14 +60,14 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
 
 ---
 
-## 3. Endpoints `auth-srv` (`http://localhost:8083`)
+## 3. Endpoints `auth-srv` (`http://localhost:8081`)
 
 ### 3.1 Health Check
-- **Method & URL**: `GET http://localhost:8083/api/v1/health`
+- **Method & URL**: `GET http://localhost:8081/api/v1/health`
 - **Akses**: Publik
 
 ### 3.2 Login Pengguna
-- **Method & URL**: `POST http://localhost:8083/api/v1/auth/login`
+- **Method & URL**: `POST http://localhost:8081/api/v1/auth/login`
 - **Akses**: Publik
 - **Request Body**:
 ```json
@@ -80,19 +80,19 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
 - **Negative Case**: Username tidak ditemukan, akun non-aktif, atau password salah mengembalikan `401 Unauthorized` dengan pesan generik `"username atau password salah"`.
 
 ### 3.3 Lihat Audit Trail *(Append-Only)*
-- **Method & URL**: `GET http://localhost:8083/api/v1/audit-logs?page=1&limit=10`
+- **Method & URL**: `GET http://localhost:8081/api/v1/audit-logs?page=1&limit=10`
 - **RBAC**: **`ADMIN`**
 - **Status Code**: `200 OK`, `401 Unauthorized`, `403 Forbidden`.
 
 ---
 
-## 4. Endpoints `master-srv` (`http://localhost:8081`)
+## 4. Endpoints `master-srv` (`http://localhost:8082`)
 
 ### 4.1 Health Check
-- **Method & URL**: `GET http://localhost:8081/api/v1/health` *(Publik)*
+- **Method & URL**: `GET http://localhost:8082/api/v1/health` *(Publik)*
 
 ### 4.2 Registrasi Pasien Baru
-- **Method & URL**: `POST http://localhost:8081/api/v1/patients`
+- **Method & URL**: `POST http://localhost:8082/api/v1/patients`
 - **RBAC**: **`ADMIN`**, **`REGISTRATION`**
 - **Request Body**:
 ```json
@@ -109,7 +109,7 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
 - **Status Code**: `201 Created`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `409 Conflict`.
 
 ### 4.3 Cari Pasien Berdasarkan NIK (No PII in URL)
-- **Method & URL**: `POST http://localhost:8081/api/v1/patients/search`
+- **Method & URL**: `POST http://localhost:8082/api/v1/patients/search`
 - **RBAC**: **`ADMIN`**, **`REGISTRATION`**
 - **Request Body**:
 ```json
@@ -120,7 +120,7 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
 - **Status Code**: `200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
 
 ### 4.4 Validasi Nomor BPJS & Gender
-- **Method & URL**: `POST http://localhost:8081/api/v1/patients/validate-bpjs`
+- **Method & URL**: `POST http://localhost:8082/api/v1/patients/validate-bpjs`
 - **RBAC**: **`ADMIN`**, **`REGISTRATION`**
 - **Request Body**:
 ```json
@@ -133,14 +133,14 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
 - **Status Code**: `200 OK` (mengembalikan `no_bpjs_masked`), `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`.
 
 ### 4.5 Daftar Pasien Terpaginasi & Detail Pasien
-- **List**: `GET http://localhost:8081/api/v1/patients?page=1&limit=10&q=`
-- **Detail**: `GET http://localhost:8081/api/v1/patients/:id`
+- **List**: `GET http://localhost:8082/api/v1/patients?page=1&limit=10&q=`
+- **Detail**: `GET http://localhost:8082/api/v1/patients/:id`
 - **RBAC**: **`ADMIN`**, **`REGISTRATION`**, **`NURSE`**, **`DOCTOR`**
 - **Query Params**: `page >= 1`, `1 <= limit <= 100`.
 - **Status Code**: `200 OK`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
 
 ### 4.6 Update Pasien
-- **Method & URL**: `PUT http://localhost:8081/api/v1/patients/:id`
+- **Method & URL**: `PUT http://localhost:8082/api/v1/patients/:id`
 - **RBAC**: **`ADMIN`**, **`REGISTRATION`**
 - **Request Body**:
 ```json
@@ -155,7 +155,7 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
 ```
 
 ### 4.7 Master Poli (`clinics`) & Dokter (`doctors`)
-- **Buat Poli**: `POST http://localhost:8081/api/v1/clinics` — **RBAC: `ADMIN`**
+- **Buat Poli**: `POST http://localhost:8082/api/v1/clinics` — **RBAC: `ADMIN`**
 ```json
 {
   "code": "POLI-MATA",
@@ -163,8 +163,8 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
   "description": "Pelayanan kesehatan mata"
 }
 ```
-- **List Poli**: `GET http://localhost:8081/api/v1/clinics?page=1&limit=10` — **RBAC: `ADMIN`**
-- **Buat Dokter**: `POST http://localhost:8081/api/v1/doctors` — **RBAC: `ADMIN`**
+- **List Poli**: `GET http://localhost:8082/api/v1/clinics?page=1&limit=10` — **RBAC: `ADMIN`**
+- **Buat Dokter**: `POST http://localhost:8082/api/v1/doctors` — **RBAC: `ADMIN`**
 ```json
 {
   "clinic_id": "33333333-3333-3333-3333-333333333301",
@@ -173,22 +173,22 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
   "specialization": "Dokter Umum"
 }
 ```
-- **List Dokter**: `GET http://localhost:8081/api/v1/doctors?page=1&limit=10&clinic_id=` — **RBAC: `ADMIN`**
+- **List Dokter**: `GET http://localhost:8082/api/v1/doctors?page=1&limit=10&clinic_id=` — **RBAC: `ADMIN`**
 
 ### 4.8 Bulk Import Pasien CSV (Worker Pool Async)
-- **Upload CSV**: `POST http://localhost:8081/api/v1/patients/import` (`multipart/form-data`, field `file` `.csv` maks 25 MB; kolom `nik,full_name,birth_date,gender,bpjs_number,phone,address`) — **RBAC: `ADMIN`, `REGISTRATION`** → `202 Accepted` (`job_id`).
-- **Cek Status Job**: `GET http://localhost:8081/api/v1/patients/import/:job_id` — **RBAC: `ADMIN`, `REGISTRATION`** → `200 OK` (`total_rows`, `processed_rows`, `succeeded_rows`, `failed_rows`, `duration_ms`, `sample_errors`).
+- **Upload CSV**: `POST http://localhost:8082/api/v1/patients/import` (`multipart/form-data`, field `file` `.csv` maks 25 MB; kolom `nik,full_name,birth_date,gender,bpjs_number,phone,address`) — **RBAC: `ADMIN`, `REGISTRATION`** → `202 Accepted` (`job_id`).
+- **Cek Status Job**: `GET http://localhost:8082/api/v1/patients/import/:job_id` — **RBAC: `ADMIN`, `REGISTRATION`** → `200 OK` (`total_rows`, `processed_rows`, `succeeded_rows`, `failed_rows`, `duration_ms`, `sample_errors`).
 - **Notifikasi SSE**: Mengirim event `PATIENT_IMPORT_COMPLETED` / `PATIENT_IMPORT_FAILED` ke `notification-srv`.
 
 ---
 
-## 5. Endpoints `medical-srv` (`http://localhost:8082`)
+## 5. Endpoints `medical-srv` (`http://localhost:8083`)
 
 ### 5.1 Health Check
-- **Method & URL**: `GET http://localhost:8082/api/v1/health` *(Publik)*
+- **Method & URL**: `GET http://localhost:8083/api/v1/health` *(Publik)*
 
 ### 5.2 Pendaftaran Kunjungan & Nomor Antrean Aman (`FOR UPDATE`)
-- **Method & URL**: `POST http://localhost:8082/api/v1/visits`
+- **Method & URL**: `POST http://localhost:8083/api/v1/visits`
 - **RBAC**: **`ADMIN`**, **`REGISTRATION`**
 - **Request Body**:
 ```json
@@ -202,7 +202,7 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
 - **Status Code**: `201 Created`, `400 Bad Request` (dokter lintas poli), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict` (double visit).
 
 ### 5.3 Pemeriksaan Awal / TTV (`REGISTERED` → `TTV_DONE`)
-- **Method & URL**: `POST http://localhost:8082/api/v1/visits/:id/vital-signs`
+- **Method & URL**: `POST http://localhost:8083/api/v1/visits/:id/vital-signs`
 - **RBAC**: **`NURSE`**
 - **Request Body**:
 ```json
@@ -218,7 +218,7 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
 - **Aturan Rentang Klinis**: `systolic_bp` `40..300`, `diastolic_bp` `20..200`, `temperature_c` `30.0..45.0`, `weight_kg` `>0..500`, `height_cm` `>0..300`.
 
 ### 5.4 Pencatatan Diagnosis Dokter (`TTV_DONE` → `EXAMINED`)
-- **Method & URL**: `POST http://localhost:8082/api/v1/visits/:id/diagnoses`
+- **Method & URL**: `POST http://localhost:8083/api/v1/visits/:id/diagnoses`
 - **RBAC**: **`DOCTOR`**
 - **Request Body**:
 ```json
@@ -233,7 +233,7 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
 - **Status Code**: `201 Created`, `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `422 Unprocessable Entity` (TTV belum dicatat).
 
 ### 5.5 Pembuatan Resep Obat (Wajib `EXAMINED`)
-- **Method & URL**: `POST http://localhost:8082/api/v1/visits/:id/prescriptions`
+- **Method & URL**: `POST http://localhost:8083/api/v1/visits/:id/prescriptions`
 - **RBAC**: **`DOCTOR`**
 - **Request Body**:
 ```json
@@ -254,17 +254,17 @@ Seluruh akun seed di `migrations/002_seed_master.sql` menggunakan password **`Pa
 - **Aturan Validasi**: `items` minimal 1 item dan `quantity > 0`.
 
 ### 5.6 Penyerahan Obat / Dispense Resep (`EXAMINED` → `COMPLETED`)
-- **Method & URL**: `POST http://localhost:8082/api/v1/visits/:id/prescriptions/dispense`
+- **Method & URL**: `POST http://localhost:8083/api/v1/visits/:id/prescriptions/dispense`
 - **RBAC**: **`PHARMACIST`**
 - **Status Code**: `200 OK` (status resep menjadi `DISPENSED` & kunjungan menjadi `COMPLETED`), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict` (sudah diserahkan), `422 Unprocessable Entity` (belum `EXAMINED`).
 
 ### 5.7 Riwayat & Detail Kunjungan Lengkap
-- **Method & URL**: `GET http://localhost:8082/api/v1/visits/:id`
+- **Method & URL**: `GET http://localhost:8083/api/v1/visits/:id`
 - **RBAC**: **`ADMIN`**, **`REGISTRATION`**, **`NURSE`**, **`DOCTOR`**, **`PHARMACIST`**
 
 ### 5.8 Laporan Rekap & Resume Medis Kunjungan (PDF)
-- **Rekap Kunjungan PDF**: `GET http://localhost:8082/api/v1/visits/report/pdf?date_from=2026-12-01&date_to=2026-12-31&clinic_id=&status=` → `200 OK` (`Content-Type: application/pdf`).
-- **Resume Medis per Visit PDF**: `GET http://localhost:8082/api/v1/visits/:id/report/pdf` → `200 OK` (`Content-Type: application/pdf`).
+- **Rekap Kunjungan PDF**: `GET http://localhost:8083/api/v1/visits/report/pdf?date_from=2026-12-01&date_to=2026-12-31&clinic_id=&status=` → `200 OK` (`Content-Type: application/pdf`).
+- **Resume Medis per Visit PDF**: `GET http://localhost:8083/api/v1/visits/:id/report/pdf` → `200 OK` (`Content-Type: application/pdf`).
 - **RBAC**: **`ADMIN`**, **`REGISTRATION`**, **`NURSE`**, **`DOCTOR`**, **`PHARMACIST`**
 
 ---
@@ -313,9 +313,9 @@ Seluruh komunikasi internal antar-service menggunakan **gRPC** dengan metadata w
 
 | Service | Port gRPC | RPC Method | Fungsi |
 | :--- | :---: | :--- | :--- |
-| **`auth-srv`** | `9083` | `authpb.AuthService/ValidateToken` | Validasi JWT & kecocokan `tenant_id` (`Unauthenticated` / `PermissionDenied`) |
-| **`auth-srv`** | `9083` | `authpb.AuthService/RecordAuditLog` | Pencatatan audit log *append-only* ke `audit_logs` |
-| **`master-srv`** | `9081` | `masterpb.MasterService/ValidateVisitRefs` | Verifikasi `patient_id`, `clinic_id`, dan relasi `doctor_id` ↔ `clinic_id` |
+| **`auth-srv`** | `9081` | `authpb.AuthService/ValidateToken` | Validasi JWT & kecocokan `tenant_id` (`Unauthenticated` / `PermissionDenied`) |
+| **`auth-srv`** | `9081` | `authpb.AuthService/RecordAuditLog` | Pencatatan audit log *append-only* ke `audit_logs` |
+| **`master-srv`** | `9082` | `masterpb.MasterService/ValidateVisitRefs` | Verifikasi `patient_id`, `clinic_id`, dan relasi `doctor_id` ↔ `clinic_id` |
 | **`notification-srv`** | `9084` | `notificationpb.NotificationService/PublishEvent` | Broadcast event klinis ke subscriber SSE pada tenant terkait |
 
 ---

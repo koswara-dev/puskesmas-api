@@ -48,7 +48,7 @@ func main() {
 
 	authGRPCAddr := os.Getenv("AUTH_GRPC_ADDR")
 	if authGRPCAddr == "" {
-		authGRPCAddr = "localhost:9083"
+		authGRPCAddr = "localhost:9081"
 	}
 	internalKey := os.Getenv("INTERNAL_SERVICE_KEY")
 	if internalKey == "" {
@@ -95,7 +95,7 @@ func main() {
 
 	grpcPort := os.Getenv("MASTER_GRPC_PORT")
 	if grpcPort == "" {
-		grpcPort = "9081"
+		grpcPort = "9082"
 	}
 	lis, err := net.Listen("tcp", ":"+grpcPort)
 	if err != nil {
@@ -118,7 +118,7 @@ func main() {
 		httpPort = os.Getenv("PORT")
 	}
 	if httpPort == "" {
-		httpPort = "8081"
+		httpPort = "8082"
 	}
 
 	router := route.NewRouter(masterHandler, authClient, log)

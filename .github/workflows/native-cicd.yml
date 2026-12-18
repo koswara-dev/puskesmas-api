@@ -94,7 +94,7 @@ jobs:
             sudo systemctl restart puskesmas@auth-srv puskesmas@master-srv puskesmas@medical-srv puskesmas@notification-srv
             sleep 3
 
-            for port in 8083 8081 8082 8084; do
+            for port in 8081 8082 8083 8084; do
               if ! curl -fsS "http://127.0.0.1:${port}/api/v1/health" >/dev/null; then
                 echo "Healthcheck failed on port ${port}! Rolling back..."
                 if [ -n "${PREV_RELEASE}" ] && [ -d "${PREV_RELEASE}" ]; then

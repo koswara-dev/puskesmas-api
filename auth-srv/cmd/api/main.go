@@ -81,7 +81,7 @@ func main() {
 	authHandler := auth.NewHandler(authSvc)
 	auditHandler := audit.NewHandler(auditRepo)
 
-	grpcPort := getEnv("AUTH_GRPC_PORT", "9083")
+	grpcPort := getEnv("AUTH_GRPC_PORT", "9081")
 	lis, err := net.Listen("tcp", ":"+grpcPort)
 	if err != nil {
 		log.Fatal("gagal membuka port gRPC auth-srv", zap.String("port", grpcPort), zap.Error(err))
@@ -100,7 +100,7 @@ func main() {
 
 	httpPort := os.Getenv("AUTH_PORT")
 	if httpPort == "" {
-		httpPort = getEnv("PORT", "8083")
+		httpPort = getEnv("PORT", "8081")
 	}
 
 	router := route.NewRouter(authHandler, auditHandler, jwtSecret, log)
